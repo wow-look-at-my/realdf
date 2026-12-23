@@ -44,7 +44,7 @@ type row struct {
 	// unknown marks a row with no figures at all. A zero there is not a measurement.
 	unknown bool
 
-	devs    []devID  // device numbers of the mounts that belong to this row
+	devs     []devID  // device numbers of the mounts that belong to this row
 	backing  []string // device or file paths that this row.
 	hostDevs []devID  // filesystems that hold the backing files of this row
 	host     string   // name of the row that holds this row, when the tool found it
