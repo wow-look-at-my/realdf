@@ -34,6 +34,7 @@ type pool struct {
 	free   uint64
 	vdevs  []vdev
 	hasLog bool
+	down   bool // zpool prints "-" for every figure of a pool that is not available
 }
 
 type dataset struct{ used, avail uint64 }
@@ -66,6 +67,11 @@ func parseZpoolList(out string) ([]pool, error) {
 				class = name
 				continue
 			}
+			if f[1] == "-" {
+				pools = append(pools, pool{name: f[0], down: true})
+				class = ""
+				continue
+			}
 			nums, err := parseUints(f[1:4])
 			if err != nil {
 				return nil, fmt.Errorf("zpool list: pool %q: %w", f[0], err)
@@ -79,6 +85,9 @@ func parseZpoolList(out string) ([]pool, error) {
 			return nil, fmt.Errorf("zpool list: cannot read line %q", raw)
 		}
 		p := &pools[len(pools)-1]
+		if p.down {
+			continue
+		}
 		if class == "logs" || class == "cache" || class == "spare" {
 			p.hasLog = p.hasLog || class == "logs"
 			continue

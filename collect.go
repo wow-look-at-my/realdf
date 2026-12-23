@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,6 +20,8 @@ const (
 	commandTimeout = 10 * time.Second
 	statfsTimeout  = 3 * time.Second
 )
+
+var errCovered = errors.New("another mount covers its mount point")
 
 type report struct {
 	rows     []row
@@ -192,6 +195,19 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	}
 	done := make(chan answer, 1)
 	go func() {
+		// Another mount can cover this, and statfs then answers for the wrong
+		// filesystem. Btrfs gives each subvolume its own device number, so the
+		// check does not apply there.
+		if !estimateFS.Contains(m.fstype) {
+			dev, _, err := sys.statFile(m.point)
+			if err == nil && dev != m.dev {
+				err = errCovered
+			}
+			if err != nil {
+				done <- answer{err: err}
+				return
+			}
+		}
 		st, err := sys.statfs(m.point)
 		done <- answer{st, err}
 	}()
@@ -199,7 +215,7 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	select {
 	case a := <-done:
 		if a.err != nil {
-			r.mark(trustUnverified, "statfs failed: "+a.err.Error())
+			r.mark(trustUnverified, "cannot measure it: "+a.err.Error())
 			return r
 		}
 		st = a.st
@@ -273,6 +289,10 @@ func findBacking(sys system, r *row) {
 		r.hostDevs = append(r.hostDevs, dev)
 	}
 	if r.mount != "" && len(r.claims) > 0 && strings.HasPrefix(r.kind, "zfs") {
+		dev, _, err := sys.statFile(r.mount)
+		if err != nil || !slices.Contains(r.devs, dev) {
+			return
+		}
 		if st, err := sys.statfs(r.mount); err == nil {
 			r.claims = append(r.claims, dfClaims(st)...)
 		}
