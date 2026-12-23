@@ -293,11 +293,9 @@ func TestFilesystemRows(t *testing.T) {
 	sys.hang = []string{"/mnt/stale"}
 	sys.loops = map[string]devID{"/dev/loop5": {259, 2}}
 	sys.cmds = nil
-	old := statfsTimeout
-	statfsTimeout = 50 * time.Millisecond
-	defer func() { statfsTimeout = old }()
 
-	rep := mustCollect(t, sys)
+	rep, err := collectWith(sys, unitDecimal, 50*time.Millisecond)
+	require.NoError(t, err)
 	assert.Empty(t, rep.problems, "a machine with no ZFS and no zpool command is complete")
 
 	var names []string

@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-var (
+const (
 	commandTimeout = 10 * time.Second
 	statfsTimeout  = 3 * time.Second
 )
@@ -33,6 +33,10 @@ type cmdResult struct {
 
 // collect reads the machine and builds the report. It walks no directories.
 func collect(sys system, units unitMode) (report, error) {
+	return collectWith(sys, units, statfsTimeout)
+}
+
+func collectWith(sys system, units unitMode, statfsWait time.Duration) (report, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 
@@ -63,7 +67,7 @@ func collect(sys system, units unitMode) (report, error) {
 
 	var rep report
 	rep.rows = zfsRows(results, mounts, units, &rep)
-	rep.rows = append(rep.rows, fsRows(sys, mounts)...)
+	rep.rows = append(rep.rows, fsRows(sys, mounts, statfsWait)...)
 	for i := range rep.rows {
 		findBacking(sys, &rep.rows[i])
 	}
@@ -138,7 +142,7 @@ func describe(err error) string {
 }
 
 // fsRows builds one row per filesystem that is not ZFS. Repeat mounts of one filesystem collapse into one row.
-func fsRows(sys system, mounts []mount) []row {
+func fsRows(sys system, mounts []mount, wait time.Duration) []row {
 	type group struct {
 		best mount
 		devs []devID
@@ -167,7 +171,7 @@ func fsRows(sys system, mounts []mount) []row {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			rows[i] = fsRow(sys, g.best)
+			rows[i] = fsRow(sys, g.best, wait)
 			rows[i].devs = g.devs
 		}()
 	}
@@ -175,7 +179,7 @@ func fsRows(sys system, mounts []mount) []row {
 	return rows
 }
 
-func fsRow(sys system, m mount) row {
+func fsRow(sys system, m mount, wait time.Duration) row {
 	r := row{
 		name:    strings.TrimPrefix(strings.TrimPrefix(m.source, "/dev/"), "mapper/"),
 		kind:    m.fstype,
@@ -199,7 +203,7 @@ func fsRow(sys system, m mount) row {
 			return r
 		}
 		st = a.st
-	case <-time.After(statfsTimeout):
+	case <-time.After(wait):
 		r.mark(trustUnverified, "statfs did not answer")
 		return r
 	}

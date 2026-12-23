@@ -10,8 +10,8 @@ github.com/spf13/cobra v1.9.1 git:40b5bc1437a564fc795d388b23835e84f54cd1d1
 github.com/spf13/cobra v1.9.1/go.mod git:40b5bc1437a564fc795d388b23835e84f54cd1d1
 github.com/spf13/pflag v1.0.6 git:5ca813443bd2a4d9f46a253ea0407d23b3790713
 github.com/spf13/pflag v1.0.6/go.mod git:5ca813443bd2a4d9f46a253ea0407d23b3790713
-github.com/stretchr/testify v1.10.0 git:89cbdd9e7b39eb58896d316a7495597d3aba4371
-github.com/stretchr/testify v1.10.0/go.mod git:89cbdd9e7b39eb58896d316a7495597d3aba4371
+github.com/stretchr/testify v1.11.1 git:2a57335dc9cd6833daa820bc94d9b40c26a7917d
+github.com/stretchr/testify v1.11.1/go.mod git:2a57335dc9cd6833daa820bc94d9b40c26a7917d
 golang.org/x/sys v0.30.0 git:863b3c4ac4975ff758815fa8d01acb6771f37177
 golang.org/x/sys v0.30.0/go.mod git:863b3c4ac4975ff758815fa8d01acb6771f37177
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405 git:20d25e2804050c1cd24a7eea1e7a6447dd0e74ec
