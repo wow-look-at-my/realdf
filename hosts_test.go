@@ -212,7 +212,7 @@ func TestWindowsFailures(t *testing.T) {
 	sys.cmds["net use"] = cmdResult{err: errors.New("no network")}
 	rep := mustCollect(t, sys)
 	assert.True(t, find(t, rep, "D:").unknown)
-	assert.Contains(t, notes(find(t, rep, "C:")), "the filesystem type is not one the tool knows")
+	assert.Contains(t, notes(find(t, rep, "C:")), "fsutil did not give the filesystem type")
 	assert.Equal(t, []string{"net use failed, so network drives are missing from this report: no network"}, rep.problems)
 
 	sys.cmds["mountvol"] = cmdResult{err: errors.New("boom")}

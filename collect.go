@@ -239,10 +239,11 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 		usedNote = "(blocks - bavail) x fragment size, for every volume of the container"
 	}
 	if m.fstype == "volume" {
-		r.kind = windowsType(sys, m.point, st.kind, wait)
+		kind, problem := windowsType(sys, m.point, st.kind, wait)
+		r.kind = kind
 		if r.kind == "" {
 			r.kind = "volume"
-			r.mark(trustUnverified, "the filesystem type is not one the tool knows")
+			r.mark(trustUnverified, problem)
 		}
 	}
 	reserve, unwritable := sub(size, r.used+r.free), uint64(0)
