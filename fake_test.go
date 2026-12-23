@@ -55,11 +55,20 @@ func (f *fakeSystem) statFile(path string) (devID, bool, error) {
 	if slices.Contains(f.blockDev, path) {
 		return devID{}, false, nil
 	}
-	d, ok := f.fileDevs[path]
-	if !ok {
-		return devID{}, false, os.ErrNotExist
+	if d, ok := f.fileDevs[path]; ok {
+		return d, true, nil
 	}
-	return d, true, nil
+	// The last mount on a mount point is the one that a process sees.
+	mounts, err := parseMountinfo(f.files["/proc/self/mountinfo"])
+	if err != nil {
+		return devID{}, false, err
+	}
+	for _, m := range slices.Backward(mounts) {
+		if m.point == path {
+			return m.dev, false, nil
+		}
+	}
+	return devID{}, false, os.ErrNotExist
 }
 
 func (f *fakeSystem) loopBacking(path string) (devID, error) {

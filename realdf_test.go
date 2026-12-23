@@ -312,13 +312,40 @@ func TestFilesystemRows(t *testing.T) {
 	assert.Contains(t, notes(find(t, rep, "nas:/export")), "remote filesystem")
 	assert.Equal(t, trustUnverified, find(t, rep, "nas:/export").trust)
 	assert.Equal(t, trustEstimate, find(t, rep, "sdx1").trust)
-	assert.Contains(t, notes(find(t, rep, "sdc1")), "statfs failed: permission denied")
+	assert.Contains(t, notes(find(t, rep, "sdc1")), "cannot measure it: permission denied")
 	assert.Contains(t, notes(find(t, rep, "//server/share")), "statfs did not answer")
 
 	img := find(t, rep, "loop5")
 	assert.Equal(t, "/mnt/My Image", img.mount)
 	assert.Equal(t, "nvme0n1p2", img.host)
 	assert.Equal(t, "inside nvme0n1p2; not added to the total", notes(img))
+}
+
+func TestCoveredMountIsNotMeasured(t *testing.T) {
+	sys := machine(t)
+	sys.files["/proc/self/mountinfo"] += "80 1 8:99 / /mnt/disk1 rw - ext4 /dev/sdz1 rw\n"
+	rep := mustCollect(t, sys)
+
+	hidden := find(t, rep, "md1p1")
+	assert.Equal(t, trustUnverified, hidden.trust)
+	assert.Zero(t, hidden.capacity(), "the figures of the covering filesystem must not show here")
+	assert.Contains(t, notes(hidden), "another mount covers its mount point")
+	assert.Equal(t, trustExact, find(t, rep, "sdz1").trust)
+}
+
+func TestUnavailablePoolDoesNotHideTheOthers(t *testing.T) {
+	sys := machine(t)
+	list := sys.cmds["zpool list"].out +
+		"broken\t-\t-\t-\t-\t-\t-\t-\t-\tUNAVAIL\t-\n" +
+		"\t/dev/sdy1\t-\t-\t-\t-\t-\t-\t-\t-\tUNAVAIL\n"
+	sys.cmds["zpool list"] = cmdResult{out: list}
+	rep := mustCollect(t, sys)
+
+	broken := find(t, rep, "broken")
+	assert.Equal(t, trustUnverified, broken.trust)
+	assert.Contains(t, notes(broken), "the pool is not available")
+	assert.Equal(t, trustExact, find(t, rep, "ssdpool").trust)
+	assert.Equal(t, trustUnverified, rep.total.trust)
 }
 
 func TestZFSFailuresAreLoud(t *testing.T) {

@@ -125,6 +125,8 @@ func poolRow(p pool, ds *dataset, props poolProps, units unitMode) row {
 
 	freeNote := ""
 	switch {
+	case p.down:
+		r.mark(trustUnverified, "the pool is not available, so its size is unknown")
 	case len(p.vdevs) == 0:
 		r.mark(trustUnverified, "zpool list shows no data vdevs for this pool")
 	case ds == nil:
