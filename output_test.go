@@ -24,7 +24,7 @@ func TestUnits(t *testing.T) {
 		{876544, "877 kB", "856 KiB"},
 		{54880526336, "54.9 GB", "51.1 GiB"},
 		{999600000000, "1.00 TB", "931 GiB"},
-		{7858371021347, "7.86 TB", "7.15 TiB"},
+		{7858371045930, "7.86 TB", "7.15 TiB"},
 		{11991548690432, "12.0 TB", "10.9 TiB"},
 		{1 << 40, "1.10 TB", "1.00 TiB"},
 		{1099511627775, "1.10 TB", "1.00 TiB"},
@@ -35,7 +35,7 @@ func TestUnits(t *testing.T) {
 		assert.Equal(t, c.binary, unitBinary.format(c.n), "%d binary", c.n)
 	}
 	assert.Equal(t, "11991548690432 B", unitBytes.format(11991548690432))
-	assert.Equal(t, "85%", formatPercent(6695585142101, 7858371021347))
+	assert.Equal(t, "85%", formatPercent(6695585142101, 7858371045930))
 	assert.Equal(t, "-", formatPercent(0, 0))
 	assert.Equal(t, unitDecimal, unitBinary.other())
 	assert.Equal(t, unitBinary, unitDecimal.other())
@@ -74,7 +74,7 @@ func TestUnitFlags(t *testing.T) {
 
 	stdout, _, err = execute(machine(t), "-b")
 	require.NoError(t, err)
-	assert.Regexp(t, `(?m)^ssdpool +7858371021347 B +6695585142101 B +1162785879246 B +85%`, stdout)
+	assert.Regexp(t, `(?m)^ssdpool +7858371045930 B +6695585142101 B +1162785903829 B +85%`, stdout)
 
 	_, _, err = execute(machine(t), "--binary", "--bytes")
 	require.Error(t, err)

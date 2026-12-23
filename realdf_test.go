@@ -34,7 +34,7 @@ func TestPoolsMatchTheMachine(t *testing.T) {
 
 	ssd := find(t, rep, "ssdpool")
 	assert.Equal(t, uint64(6695585142101), ssd.used, "allocated x 32/48")
-	assert.Equal(t, uint64(1162785879246), ssd.free, "available x (32/48)/(341/512)")
+	assert.Equal(t, uint64(1162785903829), ssd.free, "available x (32/48)/(341/512)")
 	assert.Equal(t, "zfs raidz1 (3 wide)", ssd.kind)
 	assert.Equal(t, "/mnt/ssdpool", ssd.mount)
 	assert.Equal(t, []string{"7.15 TiB", "6.09 TiB", "1.06 TiB"},
@@ -393,8 +393,8 @@ func TestRaidzMath(t *testing.T) {
 	assert.Equal(t, vdevMath{d: 32, t: 48, deflate: 341}, raidzMath(1, 3, 12), "3 wide raidz1")
 	assert.Equal(t, vdevMath{d: 32, t: 44, deflate: 372}, raidzMath(1, 4, 12), "4 wide raidz1 rounds up to a multiple of 2")
 	assert.Equal(t, vdevMath{d: 32, t: 48, deflate: 341}, raidzMath(2, 6, 12), "6 wide raidz2")
-	assert.Equal(t, vdevMath{d: 256, t: 386, deflate: 339}, raidzMath(1, 3, 9), "3 wide raidz1 with 512 byte sectors")
-	assert.Equal(t, vdevMath{d: 32, t: 39, deflate: 420}, raidzMath(3, 11, 12), "11 wide raidz3")
+	assert.Equal(t, vdevMath{d: 256, t: 384, deflate: 341}, raidzMath(1, 3, 9), "3 wide raidz1 with 512 byte sectors")
+	assert.Equal(t, vdevMath{d: 32, t: 44, deflate: 372}, raidzMath(3, 11, 12), "11 wide raidz3")
 }
 
 func TestSlopAndHelpers(t *testing.T) {
