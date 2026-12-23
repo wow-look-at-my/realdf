@@ -17,11 +17,15 @@ func printTable(w io.Writer, rep report, units unitMode) {
 		if mount == "" {
 			mount = "-"
 		}
+		capacity, used, free := units.format(r.capacity()), units.format(r.used), units.format(r.free)
+		if r.unknown {
+			capacity, used, free = "unknown", "unknown", "unknown"
+		}
 		table = append(table, []string{
 			strings.Repeat("  ", r.depth) + r.name,
-			units.format(r.capacity()),
-			units.format(r.used),
-			units.format(r.free),
+			capacity,
+			used,
+			free,
 			formatPercent(r.used, r.capacity()),
 			r.trust.String(),
 			mount,

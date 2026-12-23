@@ -13,7 +13,7 @@ ssdpool        7.86 TB  6.70 TB  1.16 TB    85%  exact  /mnt/ssdpool
   agent-host   1.16 TB   877 kB  1.16 TB     0%  exact  -              inside ssdpool, which limits its free space; not added to the total
 md1p1          4.00 TB  3.00 TB  1.00 TB    75%  exact  /mnt/disk1
 
-TOTAL          12.3 TB  10.1 TB  2.22 TB    82%  exact  -              1 nested rows left out
+TOTAL          12.3 TB  10.1 TB  2.22 TB    82%  exact  -              nested rows left out: 1
 ```
 
 ## Usage
@@ -38,7 +38,7 @@ realdf --explain  # the arithmetic for each row, beside what zpool, zfs and df c
 
 - `exact`: computed from measured physical inputs.
 - `estimate`: close, but one input is not exact. NOTES says which.
-- `UNVERIFIED`: the figures are what the storage claims. NOTES says why.
+- `UNVERIFIED`: the figures are what the storage claims, or `unknown` when it gives none. NOTES says why.
 
 `realdf` never prints a borrowed figure without that mark.
 

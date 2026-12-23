@@ -41,8 +41,10 @@ type row struct {
 	free  uint64
 	trust trust
 	notes []string
+	// unknown marks a row with no figures at all. A zero there is not a measurement.
+	unknown bool
 
-	devs     []devID  // device numbers of the mounts that belong to this row
+	devs    []devID  // device numbers of the mounts that belong to this row
 	backing  []string // device or file paths that this row.
 	hostDevs []devID  // filesystems that hold the backing files of this row
 	host     string   // name of the row that holds this row, when the tool found it
@@ -61,6 +63,12 @@ func (r *row) mark(t trust, note string) {
 		r.trust = t
 	}
 	r.notes = append(r.notes, note)
+}
+
+// markUnknown records that the tool has no figures for the row.
+func (r *row) markUnknown(note string) {
+	r.unknown = true
+	r.mark(trustUnverified, note)
 }
 
 // mulDiv returns a*num/den without overflow in the product.

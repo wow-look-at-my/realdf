@@ -117,7 +117,15 @@ func poolRow(p pool, ds *dataset, props poolProps, units unitMode) row {
 		freeRaw += v.free
 		weighted += float64(v.free) * float64(m.d*512) / float64(m.t*m.deflate)
 	}
-	r.kind = "zfs " + strings.Join(kinds, " + ")
+	r.kind = strings.TrimSpace("zfs " + strings.Join(kinds, " + "))
+	if p.down {
+		r.markUnknown("the pool is not available, so its size is unknown")
+		return r
+	}
+	if len(p.vdevs) == 0 {
+		r.markUnknown("zpool list shows no data vdevs for this pool")
+		return r
+	}
 
 	if props.expansion == "active" {
 		r.mark(trustEstimate, "a raidz expansion ran on this pool, and old blocks keep the old parity ratio")
@@ -125,10 +133,6 @@ func poolRow(p pool, ds *dataset, props poolProps, units unitMode) row {
 
 	freeNote := ""
 	switch {
-	case p.down:
-		r.mark(trustUnverified, "the pool is not available, so its size is unknown")
-	case len(p.vdevs) == 0:
-		r.mark(trustUnverified, "zpool list shows no data vdevs for this pool")
 	case ds == nil:
 		for _, v := range p.vdevs {
 			m, _, _, _ := v.describe(props.ashift)

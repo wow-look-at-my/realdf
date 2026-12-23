@@ -25,7 +25,7 @@ data to it. Parity, internal reserves and dedup savings are not capacity.
 The CHECK column says how far each row can be trusted:
   exact       computed from measured physical inputs
   estimate    close, but one input is not exact; NOTES says which
-  UNVERIFIED  the figures are what the storage claims; NOTES says why
+  UNVERIFIED  the figures are what the storage claims, or unknown; NOTES says why
 
 TB is 10^12 bytes. TiB is 2^40 bytes.`,
 		Args:          cobra.NoArgs,
