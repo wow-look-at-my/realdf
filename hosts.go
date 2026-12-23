@@ -265,22 +265,24 @@ var fsutilType = regexp.MustCompile(`(?m):\s*(NTFS|ReFS|exFAT|FAT32|FAT)\s*$`)
 
 // windowsType names the filesystem of a volume, or "" when it is not one that the tool knows.
 // statfs gives a zero type number where the runtime cannot read the name, and fsutil can.
-func windowsType(sys system, point string, kind int64, wait time.Duration) string {
-	if kind != 0 {
-		return windowsFS[kind]
+// The second result says why there is no name.
+func windowsType(sys system, point string, kind int64, wait time.Duration) (string, string) {
+	if name := windowsFS[kind]; name != "" {
+		return name, ""
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	out, err := sys.run(ctx, "fsutil", "fsinfo", "volumeinfo", point)
 	if err != nil {
-		return ""
+		// fsutil prints its errors on standard output.
+		return "", "fsutil did not give the filesystem type: " + strings.Join(strings.Fields(describe(err)+" "+string(out)), " ")
 	}
 	// The volume label comes first and can look like a type, so the last match counts.
 	found := fsutilType.FindAllStringSubmatch(string(out), -1)
 	if len(found) == 0 {
-		return ""
+		return "", "the filesystem type is not one the tool knows"
 	}
-	return strings.ToLower(found[len(found)-1][1])
+	return strings.ToLower(found[len(found)-1][1]), ""
 }
 
 // windowsFS names a filesystem from the type number that statfs gives on Windows.
