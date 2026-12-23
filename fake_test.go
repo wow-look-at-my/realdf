@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wow-look-at-my/testify/require"
+	"github.com/stretchr/testify/require"
 )
 
 // fakeSystem answers from maps. A command key is the first a couple of words of the command line.

@@ -42,12 +42,12 @@ type row struct {
 	trust trust
 	notes []string
 
-	devs     []devID // device numbers of the mounts that belong to this row
-	backing  []string // device or file paths that this row sits on
+	devs     []devID  // device numbers of the mounts that belong to this row
+	backing  []string // device or file paths that this row.
 	hostDevs []devID  // filesystems that hold the backing files of this row
-	host     string  // name of the row that holds this row, when the tool found it
-	nested   bool    // the host is in the report, so the total leaves this row out
-	depth    int     // nesting level in the printed table
+	host     string   // name of the row that holds this row, when the tool found it
+	nested   bool     // the host is in the report, so the total leaves this row out
+	depth    int      // nesting level in the printed table
 
 	math   []line
 	claims []line
