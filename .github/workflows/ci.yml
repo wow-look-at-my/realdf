@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+
+concurrency:
+  group: gha_${{ github.repository }}_${{ github.workflow }}_${{ github.ref != 'refs/heads/master' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+  id-token: write
+  contents: write
+  actions: read
+  checks: read
+  deployments: write
+  artifact-metadata: write
+
+jobs:
+  test:
+    runs-on: ${{ github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.CI_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wow-look-at-my/go-toolchain@lkgb
+      - name: Stage the binary for the other hosts
+        run: mkdir -p build/handoff && cp build/realdf build/handoff/realdf
+      - uses: wow-look-at-my/buildhost/.github/actions/buildhost-handoff@lkgb
+        with:
+          mode: send
+          name: realdf
+          path: build/handoff
+
+  # The one binary the test job built, run on each host it ships for.
+  every-host:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ github.event.repository.visibility == 'public' && fromJSON('[{"os":"ubuntu-latest","host":"linux"},{"os":"macos-latest","host":"darwin"},{"os":"windows-latest","host":"windows"}]') || fromJSON('[{"os":"ubuntu-latest","host":"linux"}]') }}
+    runs-on: ${{ (github.event.repository.visibility == 'public' || !contains(fromJSON('["ubuntu-latest"]'), matrix.os)) && matrix.os || vars.CI_RUNNER || matrix.os }}
+    timeout-minutes: 15
+    env:
+      REALDF: build/bin/realdf.exe
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wow-look-at-my/buildhost/.github/actions/buildhost-handoff@lkgb
+        with:
+          mode: receive
+          name: realdf
+          path: build/bin
+      - id: dats
+        uses: wow-look-at-my/buildhost/.github/actions/buildhost-download@lkgb
+        with:
+          project: dats
+      # NT finds an executable by its extension. A posix host does not care, so every leg uses the .exe names.
+      - name: Run the suite of this host
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "${{ steps.dats.outputs.path }}" build/dats.exe
+          cp build/bin/realdf build/bin/realdf.exe
+          chmod +x build/dats.exe build/bin/realdf.exe
+          ./build/dats.exe -v --no-sandbox test hosts/${{ matrix.host }}.dats
