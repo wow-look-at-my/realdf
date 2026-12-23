@@ -1,0 +1,16 @@
+1 0 0:2 / / rw - rootfs rootfs rw
+20 1 0:21 / /proc rw,relatime - proc proc rw
+21 1 0:22 / /dev/shm rw - tmpfs tmpfs rw
+30 1 8:1 / /boot rw,noatime - vfat /dev/sda1 rw,fmask=0177
+40 1 251:8 / /mnt/disk9 rw,noatime - xfs /dev/mapper/md9p1 rw,attr2
+41 1 251:0 / /mnt/disk1 rw,noatime - xfs /dev/mapper/md1p1 rw,attr2
+50 1 0:44 / /mnt/cache rw,relatime - zfs cache rw,xattr,posixacl
+51 1 0:45 / /mnt/nobrakes rw,relatime - zfs nobrakes rw,xattr,posixacl
+52 1 0:46 / /mnt/ssdpool rw,relatime - zfs ssdpool rw,xattr,posixacl
+53 52 0:53 / /mnt/ssdpool/docker rw,relatime - zfs ssdpool/docker rw,xattr,posixacl
+54 1 0:47 / /var/lib/docker rw,relatime - zfs cache/system rw,xattr,posixacl
+55 54 0:53 / /var/lib/docker rw,relatime - zfs ssdpool/docker rw,xattr,posixacl
+60 1 0:71 / /mnt/user0 rw,nosuid,nodev,noatime - fuse.shfs shfs rw,user_id=0
+61 1 0:72 / /mnt/user rw,nosuid,nodev,noatime - fuse.shfs shfs rw,user_id=0
+70 55 0:90 / /var/lib/docker/overlay2/abc/merged rw,relatime - overlay overlay rw,lowerdir=/a
+71 1 7:1 / /usr ro - squashfs /dev/loop1 ro

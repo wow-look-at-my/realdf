@@ -1,0 +1,8 @@
+agent-host	ashift	12
+agent-host	feature@raidz_expansion	disabled
+cache	ashift	12
+cache	feature@raidz_expansion	enabled
+nobrakes	ashift	12
+nobrakes	feature@raidz_expansion	enabled
+ssdpool	ashift	12
+ssdpool	feature@raidz_expansion	enabled
