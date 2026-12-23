@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+
+	"github.com/wow-look-at-my/go-containers/set"
 	"regexp"
 	"strconv"
 	"strings"
@@ -42,7 +44,7 @@ type poolProps struct {
 }
 
 // zpool prints these class headers with spaces, never with tabs.
-var vdevClasses = map[string]bool{"dedup": true, "special": true, "logs": true, "cache": true, "spare": true}
+var vdevClasses = set.Of("dedup", "special", "logs", "cache", "spare")
 
 // parseZpoolList reads `zpool list -HpvP`. With -H every vdev row starts with one tab, so the
 // columns give the tree. A row with a numeric ALLOC is a top-level vdev, a row with "-" is a
@@ -58,7 +60,7 @@ func parseZpoolList(out string) ([]pool, error) {
 			f := strings.Split(raw, "\t")
 			if len(f) < 4 {
 				name := strings.Fields(raw)[0]
-				if !vdevClasses[name] || len(pools) == 0 {
+				if !vdevClasses.Contains(name) || len(pools) == 0 {
 					return nil, fmt.Errorf("zpool list: cannot read line %q", raw)
 				}
 				class = name

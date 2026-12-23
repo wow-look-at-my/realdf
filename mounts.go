@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+
+	"github.com/wow-look-at-my/go-containers/set"
 	"regexp"
 	"strconv"
 	"strings"
@@ -57,24 +59,24 @@ func unescape(s string) string {
 }
 
 // Filesystems where statfs comes from a server.
-var remoteFS = map[string]bool{
-	"nfs": true, "nfs4": true, "cifs": true, "smb3": true, "smbfs": true, "9p": true,
-	"ceph": true, "lustre": true, "afs": true, "fuse.sshfs": true, "fuse.glusterfs": true,
-}
+var remoteFS = set.Of(
+	"nfs", "nfs4", "cifs", "smb3", "smbfs", "9p",
+	"ceph", "lustre", "afs", "fuse.sshfs", "fuse.glusterfs",
+)
 
 // Filesystems where statfs free space is the filesystem's own estimate.
-var estimateFS = map[string]bool{"btrfs": true, "bcachefs": true}
+var estimateFS = set.Of("btrfs", "bcachefs")
 
 // Read-only images. They are not storage that can take data.
-var imageFS = map[string]bool{"squashfs": true, "iso9660": true, "erofs": true, "udf": true, "cramfs": true, "romfs": true}
+var imageFS = set.Of("squashfs", "iso9660", "erofs", "udf", "cramfs", "romfs")
 
 // listed reports whether a mount is real storage that gets its own row.
 // Union views, overlays and RAM filesystems have no /dev source, so they fall out here.
 func (m mount) listed() bool {
-	if m.fstype == "zfs" || imageFS[m.fstype] {
+	if m.fstype == "zfs" || imageFS.Contains(m.fstype) {
 		return false
 	}
-	return remoteFS[m.fstype] || strings.HasPrefix(m.source, "/dev/")
+	return remoteFS.Contains(m.fstype) || strings.HasPrefix(m.source, "/dev/")
 }
 
 // better reports whether m is a better mount than old to show for one filesystem.

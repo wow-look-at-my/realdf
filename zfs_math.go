@@ -9,10 +9,10 @@ import (
 )
 
 const (
-	zfsRecord  = 131072 // the block size that ZFS uses to compute its deflate ratio
-	slopShift  = 5
-	slopMax    = 128 << 30 // spa_max_slop
-	slopMin    = 128 << 20 // spa_min_slop
+	zfsRecord   = 131072 // the block size that ZFS uses to compute its deflate ratio
+	slopShift   = 5
+	slopMax     = 128 << 30 // spa_max_slop
+	slopMin     = 128 << 20 // spa_min_slop
 	ashiftGuess = 12
 )
 
