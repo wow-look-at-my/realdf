@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -15,6 +16,7 @@ import (
 
 // fakeSystem answers from maps. A command key is the first a couple of words of the command line.
 type fakeSystem struct {
+	os       string
 	cmds     map[string]cmdResult
 	files    map[string]string
 	stats    map[string]fsStat
@@ -24,8 +26,10 @@ type fakeSystem struct {
 	loops    map[string]devID
 }
 
+func (f *fakeSystem) host() string { return cmp.Or(f.os, hostLinux) }
+
 func (f *fakeSystem) run(_ context.Context, name string, args ...string) ([]byte, error) {
-	r, ok := f.cmds[name+" "+args[0]]
+	r, ok := f.cmds[strings.Join(append([]string{name}, args[:min(1, len(args))]...), " ")]
 	if !ok {
 		return nil, exec.ErrNotFound
 	}

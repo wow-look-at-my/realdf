@@ -17,6 +17,14 @@ type mount struct {
 	point  string
 	fstype string
 	source string
+
+	group     string // names the storage when several sources share it
+	image     string // the file that holds this disk image
+	imageHost *devID // the filesystem that holds that file
+	doubt     string // why the figures may not be physical
+	shared    bool   // other volumes use the same free space
+	readonly  bool
+	covered   bool // a later mount hides this one
 }
 
 // parseMountinfo reads /proc/self/mountinfo.
@@ -43,6 +51,8 @@ func parseMountinfo(data string) ([]mount, error) {
 			point:  unescape(h[4]),
 			fstype: t[0],
 			source: unescape(t[1]),
+			// The options of the superblock. A read-only bind mount leaves the filesystem writable.
+			readonly: len(t) > 2 && strings.HasPrefix(t[2]+",", "ro,"),
 		})
 	}
 	return mounts, nil
@@ -60,7 +70,7 @@ func unescape(s string) string {
 
 // Filesystems where statfs comes from a server.
 var remoteFS = set.Of(
-	"nfs", "nfs4", "cifs", "smb3", "smbfs", "9p",
+	"nfs", "nfs4", "cifs", "smb3", "smbfs", "smb", "afpfs", "webdav", "9p",
 	"ceph", "lustre", "afs", "fuse.sshfs", "fuse.glusterfs",
 )
 
@@ -68,7 +78,7 @@ var remoteFS = set.Of(
 var estimateFS = set.Of("btrfs", "bcachefs")
 
 // Read-only images. They are not storage that can take data.
-var imageFS = set.Of("squashfs", "iso9660", "erofs", "udf", "cramfs", "romfs")
+var imageFS = set.Of("squashfs", "iso9660", "cd9660", "erofs", "udf", "cramfs", "romfs")
 
 // listed reports whether a mount is real storage that gets its own row.
 // Union views, overlays and RAM filesystems have no /dev source, so they fall out here.
@@ -76,11 +86,34 @@ func (m mount) listed() bool {
 	if m.fstype == "zfs" || imageFS.Contains(m.fstype) {
 		return false
 	}
-	return remoteFS.Contains(m.fstype) || strings.HasPrefix(m.source, "/dev/")
+	if m.image != "" && m.readonly {
+		return false
+	}
+	return remoteFS.Contains(m.fstype) || m.fstype == "volume" || strings.HasPrefix(m.source, "/dev/")
+}
+
+// key names the storage behind a mount. Mounts with one key make one row.
+func (m mount) key() string {
+	if m.group != "" {
+		return m.group
+	}
+	return m.source
+}
+
+// label is the short name of the storage.
+func (m mount) label() string {
+	name := m.source
+	if m.shared {
+		name = m.group
+	}
+	return strings.TrimPrefix(strings.TrimPrefix(name, "/dev/"), "mapper/")
 }
 
 // better reports whether m is a better mount than old to show for one filesystem.
 func (m mount) better(old mount) bool {
+	if m.covered != old.covered {
+		return !m.covered
+	}
 	if (m.root == "/") != (old.root == "/") {
 		return m.root == "/"
 	}

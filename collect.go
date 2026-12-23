@@ -48,27 +48,20 @@ func collectWith(sys system, units unitMode, statfsWait time.Duration) (report, 
 		{"zfs", "list", "-Hp", "-d", "0", "-o", "name,used,available"},
 		{"zpool", "get", "-Hp", "-o", "name,property,value", "ashift,feature@raidz_expansion"},
 	}
-	results := make([]cmdResult, len(commands))
+	var results []cmdResult
 	var wg sync.WaitGroup
-	for i, c := range commands {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			out, err := sys.run(ctx, c[0], c[1:]...)
-			results[i] = cmdResult{string(out), err}
-		}()
-	}
-	data, err := sys.readFile("/proc/self/mountinfo")
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		results = runAll(ctx, sys, commands...)
+	}()
+	mounts, problems, err := readMounts(ctx, sys)
 	wg.Wait()
-	if err != nil {
-		return report{}, fmt.Errorf("cannot read the mount table: %w", err)
-	}
-	mounts, err := parseMountinfo(string(data))
 	if err != nil {
 		return report{}, err
 	}
 
-	var rep report
+	rep := report{problems: problems}
 	rep.rows = zfsRows(results, mounts, units, &rep)
 	rep.rows = append(rep.rows, fsRows(sys, mounts, statfsWait)...)
 	for i := range rep.rows {
@@ -147,8 +140,9 @@ func describe(err error) string {
 // fsRows builds one row per filesystem that is not ZFS. Repeat mounts of one filesystem collapse into one row.
 func fsRows(sys system, mounts []mount, wait time.Duration) []row {
 	type group struct {
-		best mount
-		devs []devID
+		best     mount
+		devs     []devID
+		readonly bool // no mount of the storage takes a write
 	}
 	groups := map[string]*group{}
 	var keys []string
@@ -156,14 +150,15 @@ func fsRows(sys system, mounts []mount, wait time.Duration) []row {
 		if !m.listed() {
 			continue
 		}
-		g := groups[m.source]
+		g := groups[m.key()]
 		if g == nil {
-			g = &group{best: m}
-			groups[m.source] = g
-			keys = append(keys, m.source)
+			g = &group{best: m, readonly: true}
+			groups[m.key()] = g
+			keys = append(keys, m.key())
 		} else if m.better(g.best) {
 			g.best = m
 		}
+		g.readonly = g.readonly && m.readonly
 		g.devs = append(g.devs, m.dev)
 	}
 
@@ -174,8 +169,12 @@ func fsRows(sys system, mounts []mount, wait time.Duration) []row {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			g.best.readonly = g.readonly
 			rows[i] = fsRow(sys, g.best, wait)
 			rows[i].devs = g.devs
+			if h := g.best.imageHost; h != nil {
+				rows[i].hostDevs = append(rows[i].hostDevs, *h)
+			}
 		}()
 	}
 	wg.Wait()
@@ -184,10 +183,17 @@ func fsRows(sys system, mounts []mount, wait time.Duration) []row {
 
 func fsRow(sys system, m mount, wait time.Duration) row {
 	r := row{
-		name:    strings.TrimPrefix(strings.TrimPrefix(m.source, "/dev/"), "mapper/"),
+		name:    m.label(),
 		kind:    m.fstype,
 		mount:   m.point,
-		backing: []string{m.source},
+
+	}
+	if strings.HasPrefix(m.source, "/dev/") {
+		r.backing = []string{m.source}
+	}
+	if m.covered {
+		r.markUnknown("cannot measure it: " + errCovered.Error())
+		return r
 	}
 	type answer struct {
 		st  fsStat
@@ -197,8 +203,8 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	go func() {
 		// Another mount can cover this, and statfs then answers for the wrong
 		// filesystem. Btrfs gives each subvolume its own device number, so the
-		// check does not apply there.
-		if !estimateFS.Contains(m.fstype) {
+		// check does not apply there. The other hosts find a covered mount in the list itself.
+		if sys.host() == hostLinux && !estimateFS.Contains(m.fstype) {
 			dev, _, err := sys.statFile(m.point)
 			if err == nil && dev != m.dev {
 				err = errCovered
@@ -224,8 +230,30 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 		return r
 	}
 
+	size := st.blocks * st.frsize
 	r.used = sub(st.blocks, st.bfree) * st.frsize
 	r.free = st.bavail * st.frsize
+	usedNote := "(blocks - bfree) x fragment size"
+	if m.shared {
+		// The volumes share the container, and bfree leaves out what the other volumes hold.
+		r.used = sub(size, r.free)
+		usedNote = "(blocks - bavail) x fragment size, for every volume of the container"
+	}
+	if m.fstype == "volume" {
+		r.kind = windowsFS[st.kind]
+		if r.kind == "" {
+			r.kind = "volume"
+			r.mark(trustUnverified, "the filesystem type is not one the tool knows")
+		}
+	}
+	reserve, unwritable := sub(size, r.used+r.free), uint64(0)
+	if m.readonly {
+		unwritable, r.free = r.free, 0
+		r.notes = append(r.notes, "read-only, so nothing can be written")
+	}
+	if m.doubt != "" {
+		r.mark(trustEstimate, m.doubt)
+	}
 	switch {
 	case remoteFS.Contains(m.fstype):
 		r.mark(trustUnverified, "remote filesystem: the server reports these figures")
@@ -233,7 +261,6 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 		r.mark(trustEstimate, m.fstype+" reports an estimate of free space")
 	}
 
-	size := st.blocks * st.frsize
 	if raw, err := sys.readFile("/sys/dev/block/" + m.dev.String() + "/size"); err == nil {
 		if sectors, err := strconv.ParseUint(strings.TrimSpace(string(raw)), 10, 64); err == nil && sectors*512 >= size {
 			r.math = append(r.math,
@@ -244,20 +271,34 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	}
 	r.math = append(r.math,
 		line{label: "filesystem size", bytes: size, note: "statfs blocks x fragment size"},
-		line{op: "-", label: "root reserve or quota", bytes: sub(st.bfree, st.bavail) * st.frsize},
-		line{op: "=", label: "capacity", bytes: r.capacity(), both: true},
-		line{label: "used", bytes: r.used, note: "(blocks - bfree) x fragment size"},
-		line{label: "free", bytes: r.free, note: "bavail x fragment size"},
+		line{op: "-", label: "root reserve or quota", bytes: reserve},
 	)
-	r.claims = dfClaims(st)
+	if m.readonly {
+		r.math = append(r.math, line{op: "-", label: "free but read-only", bytes: unwritable})
+	}
+	freeNote := "bavail x fragment size"
+	if m.readonly {
+		freeNote = "read-only"
+	}
+	r.math = append(r.math,
+		line{op: "=", label: "capacity", bytes: r.capacity(), both: true},
+		line{label: "used", bytes: r.used, note: usedNote},
+		line{label: "free", bytes: r.free, note: freeNote},
+	)
+	r.claims = dfClaims(sys, st)
 	return r
 }
 
-func dfClaims(st fsStat) []line {
+// dfClaims gives the figures that the usual tool of the host shows for one filesystem.
+func dfClaims(sys system, st fsStat) []line {
+	tool := "df"
+	if sys.host() == hostWindows {
+		tool = "Explorer"
+	}
 	return []line{
-		{label: "df Size", bytes: st.blocks * st.frsize, both: true},
-		{label: "df Used", bytes: sub(st.blocks, st.bfree) * st.frsize},
-		{label: "df Avail", bytes: st.bavail * st.frsize},
+		{label: tool + " Size", bytes: st.blocks * st.frsize, both: true},
+		{label: tool + " Used", bytes: sub(st.blocks, st.bfree) * st.frsize},
+		{label: tool + " Avail", bytes: st.bavail * st.frsize},
 	}
 }
 
@@ -294,7 +335,7 @@ func findBacking(sys system, r *row) {
 			return
 		}
 		if st, err := sys.statfs(r.mount); err == nil {
-			r.claims = append(r.claims, dfClaims(st)...)
+			r.claims = append(r.claims, dfClaims(sys, st)...)
 		}
 	}
 }
