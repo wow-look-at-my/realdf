@@ -4,7 +4,7 @@ tests:
 	  cmd: |
 		set -eo pipefail
 		mountvol || true
-		fsutil fsinfo volumeinfo 'C:\' || true
+		fsutil fsinfo volumeinfo C:
 		net use
 		MSYS_NO_PATHCONV=1 reg query 'HKLM\SYSTEM\CurrentControlSet\Services\disk\Enum'
 		"$REALDF" --explain | tee {outputs.report.txt}

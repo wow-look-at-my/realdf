@@ -272,7 +272,8 @@ func windowsType(sys system, point string, kind int64, wait time.Duration) (stri
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
-	out, err := sys.run(ctx, "fsutil", "fsinfo", "volumeinfo", point)
+	// fsutil adds the last backslash itself, and rejects a path that has one.
+	out, err := sys.run(ctx, "fsutil", "fsinfo", "volumeinfo", strings.TrimSuffix(point, `\`))
 	if err != nil {
 		// fsutil prints its errors on standard output.
 		return "", "fsutil did not give the filesystem type: " + strings.Join(strings.Fields(describe(err)+" "+string(out)), " ")

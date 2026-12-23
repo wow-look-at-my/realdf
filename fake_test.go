@@ -33,6 +33,9 @@ func (f *fakeSystem) run(_ context.Context, name string, args ...string) ([]byte
 	if !ok {
 		return nil, exec.ErrNotFound
 	}
+	if name == "fsutil" && strings.HasSuffix(args[len(args)-1], `\`) {
+		return []byte("Error 3: The system cannot find the path specified.\r\n"), errors.New("exit status 1")
+	}
 	return []byte(r.out), r.err
 }
 
