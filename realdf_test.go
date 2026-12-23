@@ -333,6 +333,20 @@ func TestCoveredMountIsNotMeasured(t *testing.T) {
 	assert.Equal(t, trustExact, find(t, rep, "sdz1").trust)
 }
 
+func TestNestedStorageIsNoSurerThanItsHost(t *testing.T) {
+	sys := machine(t)
+	sys.files["/proc/self/mountinfo"] += "80 1 0:60 / /mnt/nas rw - nfs4 nas:/export rw\n"
+	// The server claims more free space than the pool, so it sets no limit.
+	sys.stats["/mnt/nas"] = fsStat{blocks: 1 << 32, bfree: 1 << 32, bavail: 1 << 32, frsize: 4096}
+	sys.loops["/dev/loop2"] = devID{0, 60}
+
+	r := find(t, mustCollect(t, sys), "agent-host")
+	assert.Equal(t, "nas:/export", r.host)
+	assert.Equal(t, trustUnverified, r.trust)
+	assert.Contains(t, notes(r), "the figures of nas:/export are not exact")
+	assert.NotContains(t, notes(r), "limits its free space")
+}
+
 func TestUnknownSizeIsNeverPrintedAsZero(t *testing.T) {
 	sys := machine(t)
 	delete(sys.stats, "/mnt/disk9")

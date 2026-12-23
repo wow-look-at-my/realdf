@@ -345,13 +345,14 @@ func nest(rows []row, mounts []mount) {
 		} else if limit < r.free {
 			r.free = limit
 			note = "inside " + h.name + ", which limits its free space; not added to the total"
-			if h.trust > r.trust {
-				r.trust = h.trust
-			}
 			r.math = append(r.math,
 				line{label: "free, limited by " + h.name, bytes: r.free, note: "the host has less free space than this storage claims"},
 				line{op: "=", label: "capacity with that limit", bytes: r.capacity()},
 			)
+		}
+		// The free space here is only as sure as the limit it was compared with.
+		if !h.unknown && h.trust > r.trust {
+			r.mark(h.trust, "the figures of "+h.name+" are not exact")
 		}
 		r.notes = append([]string{note}, r.notes...)
 		return r.free
