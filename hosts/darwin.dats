@@ -2,10 +2,10 @@
 tests:
 	- desc: the startup container agrees with diskutil
 	  cmd: |
-		set -e
+		set -eo pipefail
 		/sbin/mount
 		/usr/bin/hdiutil info
-		"$REALDF" --explain
+		"$REALDF" --explain | tee {outputs.report.txt}
 		"$REALDF" --bytes | awk '$10 == "/" { print $2, $6 }' > {outputs.ours}
 		diskutil info -plist / > {outputs.info.plist}
 		size=$(plutil -extract APFSContainerSize raw {outputs.info.plist})
@@ -16,20 +16,25 @@ tests:
 		awk -v a="$our_free" -v b="$free" 'BEGIN { d = a - b; if (d < 0) d = -d; print (a > 0 && d < 2e9) ? "free agrees" : "free differs" }'
 	  outputs:
 		stdout:
-			- '(?m)^disk\d+ .* exact +/$'
-			- '(?m)^TOTAL '
 			- 'size agrees'
 			- 'free agrees'
+		files:
+			report.txt:
+				match:
+					- '(?m)^disk\d+ .* exact +/$'
+					- '(?m)^TOTAL '
 
 	- desc: a mounted disk image is inside its host and leaves the total alone
 	  cmd: |
-		set -e
+		set -eo pipefail
 		hdiutil create -quiet -size 200m -fs APFS -volname realdfimage -type SPARSE {outputs.image}
 		hdiutil attach -quiet {outputs.image}.sparseimage
 		/usr/bin/hdiutil info
-		"$REALDF"
+		"$REALDF" | tee {outputs.report.txt}
 		hdiutil detach -quiet /Volumes/realdfimage
 	  outputs:
-		stdout:
-			- '(?m)^  disk\d+ .* exact +/Volumes/realdfimage +inside disk\d+; not added to the total'
-			- 'nested rows left out: '
+		files:
+			report.txt:
+				match:
+					- '(?m)^  disk\d+ .* exact +/Volumes/realdfimage +inside disk\d+; not added to the total'
+					- 'nested rows left out: '
