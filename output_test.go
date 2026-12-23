@@ -111,7 +111,7 @@ func TestExplain(t *testing.T) {
 	assert.Contains(t, stdout, "free, limited by ssdpool")
 	assert.Contains(t, stdout, "note: inside ssdpool, which limits its free space")
 	assert.Contains(t, stdout, "device size            4.00 TB  (3.64 TiB) /dev/mapper/md1p1")
-	assert.Contains(t, stdout, "- reserved for root")
+	assert.Contains(t, stdout, "- root reserve or quota")
 
 	stdout, _, err = execute(machine(t), "-x", "-b")
 	require.NoError(t, err)
