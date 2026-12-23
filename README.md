@@ -49,7 +49,7 @@ One row per ZFS pool and per filesystem on a real device, plus a total. Union vi
 It walks no directories. One binary runs on Linux, macOS on Apple silicon, and Windows on x64:
 
 - **Linux**: the mount table, plus the ZFS commands when ZFS is present.
-- The volumes of an APFS container share its space, so the container is one row. Space that macOS calls purgeable counts as used.
+- **macOS**: the volumes of an APFS container share its space, so the container is one row. Space that macOS calls purgeable counts as used.
 - **Windows**: `mountvol`, `net use` and the registry. Windows does not say which volume sits on a virtual disk or a Storage Space. When it has one beside a physical disk, every local volume is marked `estimate`.
 
 ## Build

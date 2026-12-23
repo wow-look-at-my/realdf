@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 )
 
 // One binary runs on every host, so the host is a run-time value and never a build tag.
@@ -257,6 +258,29 @@ func diskDoubt(out string) string {
 		return "a virtual disk is attached, and this volume can be the one inside it"
 	}
 	return ""
+}
+
+// fsutilType matches the filesystem name in the output of fsutil. The words around it are translated.
+var fsutilType = regexp.MustCompile(`(?m):\s*(NTFS|ReFS|exFAT|FAT32|FAT)\s*$`)
+
+// windowsType names the filesystem of a volume, or "" when it is not one that the tool knows.
+// statfs gives a zero type number where the runtime cannot read the name, and fsutil can.
+func windowsType(sys system, point string, kind int64, wait time.Duration) string {
+	if kind != 0 {
+		return windowsFS[kind]
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	defer cancel()
+	out, err := sys.run(ctx, "fsutil", "fsinfo", "volumeinfo", point)
+	if err != nil {
+		return ""
+	}
+	// The volume label comes first and can look like a type, so the last match counts.
+	found := fsutilType.FindAllStringSubmatch(string(out), -1)
+	if len(found) == 0 {
+		return ""
+	}
+	return strings.ToLower(found[len(found)-1][1])
 }
 
 // windowsFS names a filesystem from the type number that statfs gives on Windows.

@@ -239,7 +239,7 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 		usedNote = "(blocks - bavail) x fragment size, for every volume of the container"
 	}
 	if m.fstype == "volume" {
-		r.kind = windowsFS[st.kind]
+		r.kind = windowsType(sys, m.point, st.kind, wait)
 		if r.kind == "" {
 			r.kind = "volume"
 			r.mark(trustUnverified, "the filesystem type is not one the tool knows")

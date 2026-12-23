@@ -193,6 +193,18 @@ func TestWindowsVirtualDisks(t *testing.T) {
 	assert.Contains(t, notes(find(t, mustCollect(t, sys), "C:")), "did not say what disks it has")
 }
 
+func TestWindowsTypeComesFromFsutilWhenStatfsHasNone(t *testing.T) {
+	sys := windows(nvmeDisk)
+	sys.stats[`C:\`] = gbStat(1000, 400, 400)
+	sys.cmds["fsutil fsinfo"] = cmdResult{out: "Volume Name : exFAT\r\nVolume Serial Number : 0x1\r\nMax Component Length : 255\r\nFile System Name : NTFS\r\nIs ReadWrite\r\n"}
+	r := find(t, mustCollect(t, sys), "C:")
+	assert.Equal(t, "ntfs", r.kind, "a volume label that reads like a type is not the type")
+	assert.Equal(t, trustExact, r.trust, notes(r))
+
+	sys.cmds["fsutil fsinfo"] = cmdResult{out: "File System Name : ZFS\r\n"}
+	assert.Equal(t, trustUnverified, find(t, mustCollect(t, sys), "C:").trust)
+}
+
 func TestWindowsFailures(t *testing.T) {
 	sys := windows(nvmeDisk)
 	delete(sys.stats, `D:\`)
