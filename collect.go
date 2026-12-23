@@ -228,7 +228,7 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	}
 	r.math = append(r.math,
 		line{label: "filesystem size", bytes: size, note: "statfs blocks x fragment size"},
-		line{op: "-", label: "reserved for root", bytes: sub(st.bfree, st.bavail) * st.frsize},
+		line{op: "-", label: "root reserve or quota", bytes: sub(st.bfree, st.bavail) * st.frsize},
 		line{op: "=", label: "capacity", bytes: r.capacity(), both: true},
 		line{label: "used", bytes: r.used, note: "(blocks - bfree) x fragment size"},
 		line{label: "free", bytes: r.free, note: "bavail x fragment size"},
