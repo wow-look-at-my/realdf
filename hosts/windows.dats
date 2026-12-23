@@ -2,11 +2,11 @@
 tests:
 	- desc: the C volume agrees with Get-Volume
 	  cmd: |
-		set -e
+		set -eo pipefail
 		mountvol || true
 		net use
 		MSYS_NO_PATHCONV=1 reg query 'HKLM\SYSTEM\CurrentControlSet\Services\disk\Enum'
-		"$REALDF" --explain
+		"$REALDF" --explain | tee {outputs.report.txt}
 		"$REALDF" --bytes | awk '$1 == "C:" { print $2, $6 }' > {outputs.ours}
 		read -r our_size our_free < {outputs.ours}
 		size=$(powershell -NoProfile -Command '(Get-Volume C).Size' | tr -d '\r')
@@ -16,8 +16,11 @@ tests:
 		awk -v a="$our_free" -v b="$free" 'BEGIN { d = a - b; if (d < 0) d = -d; print (a > 0 && d < 2e9) ? "free agrees" : "free differs" }'
 	  outputs:
 		stdout:
-			- '(?m)^C: .* exact +C:'
-			- 'ntfs'
-			- '(?m)^TOTAL '
 			- 'size agrees'
 			- 'free agrees'
+		files:
+			report.txt:
+				match:
+					- '(?m)^C: .* exact +C:'
+					- '(?m)^C:: ntfs, exact'
+					- '(?m)^TOTAL '
