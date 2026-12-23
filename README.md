@@ -54,4 +54,4 @@ Run `go-toolchain` in the repository root. The binary lands in `build/realdf`.
 
 ## License
 
-MIT. Dependencies: cobra (Apache-2.0), golang.org/x/sys (BSD-3-Clause), go-containers (the owner's own module; it ships no license file), testify (MIT, tests only).
+MIT. Dependencies: cobra (Apache-2.0), golang.org/x/sys (BSD-3-Clause), go-containers (the owner's own module. It ships no license file), testify (MIT, tests only).
