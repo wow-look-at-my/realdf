@@ -215,12 +215,12 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	select {
 	case a := <-done:
 		if a.err != nil {
-			r.mark(trustUnverified, "cannot measure it: "+a.err.Error())
+			r.markUnknown("cannot measure it: " + a.err.Error())
 			return r
 		}
 		st = a.st
 	case <-time.After(wait):
-		r.mark(trustUnverified, "statfs did not answer")
+		r.markUnknown("statfs did not answer")
 		return r
 	}
 
@@ -340,7 +340,9 @@ func nest(rows []row, mounts []mount) {
 		limit := settle(host[i], depth+1)
 		r.nested, r.host = true, h.name
 		note := "inside " + h.name + "; not added to the total"
-		if limit < r.free {
+		if h.unknown {
+			r.mark(trustUnverified, "the free space of "+h.name+" is unknown, so the real limit is unknown too")
+		} else if limit < r.free {
 			r.free = limit
 			note = "inside " + h.name + ", which limits its free space; not added to the total"
 			if h.trust > r.trust {
@@ -393,11 +395,14 @@ func order(rows []row) []row {
 // total adds every row that is not inside another row.
 func total(rows []row) row {
 	t := row{name: "TOTAL"}
-	left := 0
+	left, unknown := 0, 0
 	for _, r := range rows {
 		if r.nested {
 			left++
 			continue
+		}
+		if r.unknown {
+			unknown++
 		}
 		t.used += r.used
 		t.free += r.free
@@ -406,7 +411,10 @@ func total(rows []row) row {
 		}
 	}
 	if left > 0 {
-		t.notes = append(t.notes, fmt.Sprintf("%d nested rows left out", left))
+		t.notes = append(t.notes, fmt.Sprintf("nested rows left out: %d", left))
+	}
+	if unknown > 0 {
+		t.notes = append(t.notes, fmt.Sprintf("rows of unknown size left out: %d", unknown))
 	}
 	return t
 }

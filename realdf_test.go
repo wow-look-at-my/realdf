@@ -57,7 +57,7 @@ func TestNestedPoolIsCappedAndLeftOutOfTotal(t *testing.T) {
 		}
 	}
 	assert.Equal(t, want, rep.total.capacity())
-	assert.Contains(t, notes(rep.total), "1 nested rows left out")
+	assert.Contains(t, notes(rep.total), "nested rows left out: 1")
 
 	for i, r := range rep.rows {
 		if r.name == "agent-host" {
@@ -333,6 +333,17 @@ func TestCoveredMountIsNotMeasured(t *testing.T) {
 	assert.Equal(t, trustExact, find(t, rep, "sdz1").trust)
 }
 
+func TestUnknownSizeIsNeverPrintedAsZero(t *testing.T) {
+	sys := machine(t)
+	delete(sys.stats, "/mnt/disk9")
+	sys.loops["/dev/loop2"] = devID{251, 8} // agent-host sits on the disk that cannot be measured
+	stdout, _, err := execute(sys, "--explain")
+	require.NoError(t, err)
+	assert.Regexp(t, `(?m)^md9p1 +unknown +unknown +unknown +- +UNVERIFIED +/mnt/disk9 +cannot measure it: permission denied$`, stdout)
+	assert.Regexp(t, `(?m)^  agent-host +1\.93 TB .* UNVERIFIED .*the free space of md9p1 is unknown`, stdout)
+	assert.Regexp(t, `(?m)^TOTAL .* UNVERIFIED .*nested rows left out: 1; rows of unknown size left out: 1$`, stdout)
+}
+
 func TestUnavailablePoolDoesNotHideTheOthers(t *testing.T) {
 	sys := machine(t)
 	list := sys.cmds["zpool list"].out +
@@ -343,6 +354,7 @@ func TestUnavailablePoolDoesNotHideTheOthers(t *testing.T) {
 
 	broken := find(t, rep, "broken")
 	assert.Equal(t, trustUnverified, broken.trust)
+	assert.True(t, broken.unknown)
 	assert.Contains(t, notes(broken), "the pool is not available")
 	assert.Equal(t, trustExact, find(t, rep, "ssdpool").trust)
 	assert.Equal(t, trustUnverified, rep.total.trust)
