@@ -46,7 +46,11 @@ realdf --explain  # the arithmetic for each row, beside what zpool, zfs and df c
 
 One row per ZFS pool and per filesystem on a real device, plus a total. Union views, overlays, RAM filesystems and read-only images get no row. Storage that lives in a file on other storage is shown under its host and is left out of the total.
 
-It runs three ZFS commands at the same time and reads the mount table. It walks no directories. Linux only.
+It walks no directories. One binary runs on Linux, macOS on Apple silicon, and Windows on x64:
+
+- **Linux**: the mount table, plus the ZFS commands when ZFS is present.
+- The volumes of an APFS container share its space, so the container is one row. Space that macOS calls purgeable counts as used.
+- **Windows**: `mountvol`, `net use` and the registry. Windows does not say which volume sits on a virtual disk or a Storage Space. When it has one beside a physical disk, every local volume is marked `estimate`.
 
 ## Build
 
