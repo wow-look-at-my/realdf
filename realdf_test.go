@@ -156,7 +156,7 @@ func TestOtherPoolLayouts(t *testing.T) {
 			"b\t10000000000\t1000000000\t9000000000\t-\t-\t0\t10\t1.00\tONLINE\t-\n" +
 			"\t/dev/zd16\t10100000000\t1000000000\t9000000000\t-\t-\t0\t10\t-\tONLINE\n"
 		sys := machine(t)
-		sys.blockDev = map[string]bool{"/custom/disk": true}
+		sys.blockDev = []string{"/custom/disk"}
 		rep := pools(t, sys, list, "a\t1000000000\t8687500000\nb\t1000000000\t8687500000\n", "")
 		assert.Equal(t, trustExact, find(t, rep, "a").trust)
 		assert.Contains(t, notes(find(t, rep, "b")), "/dev/zd16 is a zvol")
@@ -290,7 +290,7 @@ func TestFilesystemRows(t *testing.T) {
 	}, "\n")
 	st := fsStat{blocks: 1000, bfree: 500, bavail: 400, frsize: 4096}
 	sys.stats = map[string]fsStat{"/": st, "/mnt/nas": st, "/mnt/b": st, "/mnt/My Image": st, "/mnt/disk10": st, "/mnt/disk2": st}
-	sys.hang = map[string]bool{"/mnt/stale": true}
+	sys.hang = []string{"/mnt/stale"}
 	sys.loops = map[string]devID{"/dev/loop5": {259, 2}}
 	sys.cmds = nil
 	old := statfsTimeout

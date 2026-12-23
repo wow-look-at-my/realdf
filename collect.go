@@ -207,9 +207,9 @@ func fsRow(sys system, m mount) row {
 	r.used = sub(st.blocks, st.bfree) * st.frsize
 	r.free = st.bavail * st.frsize
 	switch {
-	case remoteFS[m.fstype]:
+	case remoteFS.Contains(m.fstype):
 		r.mark(trustUnverified, "remote filesystem: the server reports these figures")
-	case estimateFS[m.fstype]:
+	case estimateFS.Contains(m.fstype):
 		r.mark(trustEstimate, m.fstype+" reports an estimate of free space")
 	}
 

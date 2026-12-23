@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,9 +18,9 @@ type fakeSystem struct {
 	cmds     map[string]cmdResult
 	files    map[string]string
 	stats    map[string]fsStat
-	hang     map[string]bool
+	hang     []string
 	fileDevs map[string]devID
-	blockDev map[string]bool
+	blockDev []string
 	loops    map[string]devID
 }
 
@@ -40,7 +41,7 @@ func (f *fakeSystem) readFile(path string) ([]byte, error) {
 }
 
 func (f *fakeSystem) statfs(path string) (fsStat, error) {
-	if f.hang[path] {
+	if slices.Contains(f.hang, path) {
 		select {}
 	}
 	s, ok := f.stats[path]
@@ -51,7 +52,7 @@ func (f *fakeSystem) statfs(path string) (fsStat, error) {
 }
 
 func (f *fakeSystem) statFile(path string) (devID, bool, error) {
-	if f.blockDev[path] {
+	if slices.Contains(f.blockDev, path) {
 		return devID{}, false, nil
 	}
 	d, ok := f.fileDevs[path]
