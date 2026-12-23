@@ -183,10 +183,9 @@ func fsRows(sys system, mounts []mount, wait time.Duration) []row {
 
 func fsRow(sys system, m mount, wait time.Duration) row {
 	r := row{
-		name:    m.label(),
-		kind:    m.fstype,
-		mount:   m.point,
-
+		name:  m.label(),
+		kind:  m.fstype,
+		mount: m.point,
 	}
 	if strings.HasPrefix(m.source, "/dev/") {
 		r.backing = []string{m.source}
@@ -203,7 +202,7 @@ func fsRow(sys system, m mount, wait time.Duration) row {
 	go func() {
 		// Another mount can cover this, and statfs then answers for the wrong
 		// filesystem. Btrfs gives each subvolume its own device number, so the
-		// check does not apply there. The other hosts find a covered mount in the list itself.
+		// check does not apply there.
 		if sys.host() == hostLinux && !estimateFS.Contains(m.fstype) {
 			dev, _, err := sys.statFile(m.point)
 			if err == nil && dev != m.dev {
