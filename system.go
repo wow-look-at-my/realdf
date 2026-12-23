@@ -13,10 +13,15 @@ type devID struct{ major, minor uint32 }
 func (d devID) String() string { return fmt.Sprintf("%d:%d", d.major, d.minor) }
 
 // fsStat holds the statfs fields that the tool uses.
-type fsStat struct{ blocks, bfree, bavail, frsize uint64 }
+type fsStat struct {
+	blocks, bfree, bavail, frsize uint64
+	kind                          int64 // the filesystem type number
+}
 
 // system is every way the tool reads the machine. Tests replace it.
 type system interface {
+	// host names the operating system that runs the tool.
+	host() string
 	// run executes a command and returns its standard output.
 	run(ctx context.Context, name string, args ...string) ([]byte, error)
 	readFile(path string) ([]byte, error)

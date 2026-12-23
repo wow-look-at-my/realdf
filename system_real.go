@@ -1,16 +1,17 @@
-//go:build linux
-
 package main
 
 import (
 	"context"
 	"os"
 	"os/exec"
+	"runtime"
 
 	"golang.org/x/sys/unix"
 )
 
 type realSystem struct{}
+
+func (realSystem) host() string { return runtime.GOOS }
 
 func (realSystem) run(ctx context.Context, name string, args ...string) ([]byte, error) {
 	return exec.CommandContext(ctx, name, args...).Output()
@@ -27,7 +28,7 @@ func (realSystem) statfs(path string) (fsStat, error) {
 	if frsize == 0 {
 		frsize = uint64(s.Bsize)
 	}
-	return fsStat{blocks: s.Blocks, bfree: s.Bfree, bavail: s.Bavail, frsize: frsize}, nil
+	return fsStat{blocks: s.Blocks, bfree: s.Bfree, bavail: s.Bavail, frsize: frsize, kind: int64(s.Type)}, nil
 }
 
 func (realSystem) statFile(path string) (devID, bool, error) {
